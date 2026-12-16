@@ -22,7 +22,7 @@ Sample data, all fictional:
 | Table | Rows |
 | --- | --- |
 | Customer | 100 |
-| Products | 27 |
+| Products | 25 (the CSV also has 2 empty rows) |
 | Category | 6 |
 | Brands | 10 |
 | Orders | 100 |
@@ -38,9 +38,11 @@ Sample data, all fictional:
 | `insert-scripts-all-tables.sql` | `orders` table definition and its sample rows |
 | `P1.sql` | Order procedure with the low-stock check |
 | `P2.sql` | `orders` table and inserts (phase 2 version) |
-| `P3.sql` | Analysis queries (phase 3 version) |
+| `P3.sql` | Earlier analysis queries (phase 3 version, superseded) |
 | `Functions.sql`, `Stored procedures.sql`, `Triggers.sql` | Order placement, product management and recommendation logic |
-| `SQL Queries_Final.sql`, `Sql Queries.sql` | Analysis queries (final and earlier versions) |
+| `SQL Queries_Final.sql` | Analysis queries (the version to run) |
+| `Sql Queries.sql` | Earlier analysis queries (superseded) |
+| `check_queries.py` | Runs `SQL Queries_Final.sql` on the CSVs in SQLite, no MySQL needed |
 | `Project_Report_Final.pdf` | Full project report |
 | `Final_PPT.pptx` | Presentation slides |
 
@@ -48,8 +50,32 @@ Sample data, all fictional:
 
 1. Create a database in MySQL 8: `CREATE DATABASE ecommerce; USE ecommerce;`
 2. Import each CSV file as a table with the same name, for example with MySQL Workbench's Table Data Import Wizard. (`insert-scripts-all-tables.sql` can create and fill `orders` instead.)
-3. Run `P1.sql`, `Stored procedures.sql` and `Triggers.sql` to add the procedures and triggers. `Functions.sql` documents the design but uses pseudo-code (for example `INPUT()`), so it will not run as is.
-4. Run the queries in `SQL Queries_Final.sql`.
+3. Run the queries in `SQL Queries_Final.sql`.
+
+The procedures and triggers (`P1.sql`, `Stored procedures.sql`, `Triggers.sql`) show the design but **do not run as written yet**. They use column and table names that differ from the CSV tables (for example `ProductID`, `StockSize` and `recommendationtable` instead of `Product_ID`, `Inventory` and `Recommendation`), and some are missing `DELIMITER` lines. `Functions.sql` is pseudo-code (for example `INPUT()`).
+
+To check the analysis queries without MySQL:
+
+```sh
+python3 check_queries.py
+```
+
+It loads the CSVs into an in-memory SQLite database and prints every query's result. Only `EXTRACT(HOUR FROM ...)` is translated, because SQLite does not have it.
+
+## Results on the sample data
+
+Orders.csv leaves `Price` empty (in the design, the `PlaceOrder` procedure fills it), so every revenue figure is quantity × the product's unit price.
+
+| Question | Answer |
+| --- | --- |
+| Top spender | Customer 32, Addison Hill, $1,218 |
+| Most active customer | Customer 5, Jackson Wilson, 20 interactions |
+| Customers with no order | 58 of 100 |
+| Best-selling product | Smart Home Speaker, 29 units |
+| Busiest hour | 8 AM, 284 interactions |
+| Products under 200 in stock | 5, all Electronics |
+| Top 3 brands by revenue | Visionary $3,382, SolarisTech $2,674, AegisGlow $2,565 |
+| Biggest gender × category revenue | Female, Electronics, $5,626 |
 
 ## Tools
 

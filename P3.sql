@@ -1,3 +1,8 @@
+/* NOTE: phase 3 version, kept for history. It has bugs that are fixed in
+   SQL Queries_Final.sql (the first query does not compute spending, revenue
+   uses the empty Orders.Price column, and the top-5-per-category query ranks
+   order lines instead of products). Run SQL Queries_Final.sql instead. */
+
 SELECT 
     c.customerid, c.name, c.email, c.age, c.gender, c.address,
     COUNT(i.interaction_id) AS total_interactions

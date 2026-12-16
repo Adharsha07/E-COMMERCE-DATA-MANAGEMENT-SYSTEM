@@ -1,17 +1,21 @@
 /* SQL Queries for Analysing the Dataset */
 
-/* Details of top five customers with maximum expenditure */ 
+/* Details of top five customers with maximum expenditure */
+/* Orders.Price is empty in the sample data (only PlaceOrder fills it),
+   so spending is quantity x the product's unit price. */
 SELECT 
     c.customerid, c.name, c.email, c.age, c.gender, c.address,
-    COUNT(i.interaction_id) AS total_interactions
+    SUM(o.quantity * p.price) AS total_spent
 FROM 
     customer c
 JOIN 
-    interaction i ON c.customerid = i.user_id
+    orders o ON c.customerid = o.user_id
+JOIN 
+    products p ON o.product_id = p.product_id
 GROUP BY 
     c.customerid, c.name, c.email, c.age, c.gender, c.address
 ORDER BY 
-    total_interactions DESC
+    total_spent DESC
 LIMIT 5;
 
 /* Details of the top 5 customers with maximum interactions */
@@ -52,7 +56,7 @@ JOIN
 JOIN 
     category c ON p.category_id = c.category_id
 JOIN 
-    brandS b ON p.brand_id = b.brand_id
+    brands b ON p.brand_id = b.brand_id
 GROUP BY 
     p.product_id, p.productname, c.categoryname, b.brandname, p.price, p.inventory
 ORDER BY 
@@ -60,24 +64,38 @@ ORDER BY
 LIMIT 5;
 
 /* Based on each category's top 5 sales */
+/* Total the units per product first, then rank products within each
+   category, so a product appears at most once. */
 
-WITH RankedProducts AS (
+WITH ProductSales AS (
     SELECT 
-         c.category_id, c.categoryname, p.product_id, p.productname, o.quantity, o.price,
-        ROW_NUMBER() OVER (PARTITION BY c.category_id ORDER BY o.quantity DESC) AS rank_within_category
+        c.category_id, c.categoryname, p.product_id, p.productname,
+        SUM(o.quantity) AS total_quantity,
+        SUM(o.quantity * p.price) AS total_revenue
     FROM 
         orders o
     JOIN 
         products p ON o.product_id = p.product_id
     JOIN 
         category c ON p.category_id = c.category_id
+    GROUP BY 
+        c.category_id, c.categoryname, p.product_id, p.productname
+),
+RankedProducts AS (
+    SELECT 
+        ps.*,
+        ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY total_quantity DESC, product_id) AS rank_within_category
+    FROM 
+        ProductSales ps
 )
 SELECT 
-	product_id, productname, category_id, categoryname, quantity, price
+	category_id, categoryname, rank_within_category, product_id, productname, total_quantity, total_revenue
 FROM 
     RankedProducts
 WHERE 
-    rank_within_category <= 5;
+    rank_within_category <= 5
+ORDER BY 
+    category_id, rank_within_category;
     
  /* Identifying the hour at which maximum interactions were done */
  
@@ -107,10 +125,10 @@ WHERE
 ORDER BY 
 	Inventory DESC;
 
-/* Identifying top 3 brands based on sales */
+/* Identifying top 3 brands based on sales (revenue = quantity x unit price) */
 
 SELECT 
-    b.brand_id, b.brandname, SUM(o.price) AS total_sales
+    b.brand_id, b.brandname, SUM(o.quantity * p.price) AS total_sales
 FROM 
     orders o
 JOIN 
@@ -126,15 +144,13 @@ LIMIT 3;
 /* Revenue per gender per category */
 
 SELECT 
-    c.gender, cat.categoryname, SUM(o.price) AS Total_Revenue
+    c.gender, cat.categoryname, SUM(o.quantity * p.price) AS Total_Revenue
 FROM 
     orders o
 JOIN 
     products p ON o.product_id = p.product_id
 JOIN 
     category cat ON p.category_id = cat.category_id
-JOIN 
-    brands b ON p.brand_id = b.brand_id
 JOIN 
     customer c ON o.user_id = c.customerid
 GROUP BY 
