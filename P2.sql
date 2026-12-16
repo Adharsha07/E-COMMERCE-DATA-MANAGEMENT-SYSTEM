@@ -4,7 +4,7 @@ CREATE TABLE orders
     User_ID	INT,
     Product_ID	INT,
     Quantity	INT,
-    Order_DatePlaceOrder 	DATE,
+    Order_Date	DATE,
     Price DOUBLE
 );
 

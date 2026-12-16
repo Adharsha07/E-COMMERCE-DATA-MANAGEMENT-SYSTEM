@@ -1,47 +1,39 @@
-/* Triggers for place order*/
+/* Triggers.sql: run after "Stored procedures.sql" and P1.sql, and after
+   load_data.sql (otherwise loading the 530 sample interactions fires the
+   trigger 530 times).
 
-CREATE TRIGGER trigger_placeorder
-AFTER INSERT ON Orders
-FOR EACH ROW
-BEGIN
--- Update product stock
-UPDATE Products
-SET Stock = Stock - NEW.Quantity
-WHERE ProductID = NEW.ProductID;
-CALL ProcessOrders();
-END;
+   Fixed Dec 16, 2026. The first version had three triggers. One is kept:
 
+   - AfterInsertRecommendation (kept): every new interaction recalculates
+     that customer's score for that product.
 
-/* Triggers for add product */
+   Two are removed, because they can't work in MySQL:
 
-CREATE TRIGGER trigger_AddProduct
-AFTER INSERT ON Products
-FOR EACH ROW
-BEGIN
-DECLARE ProductName VARCHAR(255);
-DECLARE stock_quantity INT;
-DECLARE ProductID INT ;
-DECLARE Price DECIMAL(10,2);
-DECLARE CategoryID INT ;
-DECLARE CategoryName VARCHAR(255);
-SET ProductName = NEW.ProductName;
-SET stock_quantity = NEW.stock_quantity;
-SET ProductID = NEW.ProductID;
-SET Price - NEW.Price ;
-SET CategoryID = NEW.CategoryID;
-SET CategoryName = NEW.CategoryName;
-CALL AddProduct(ProductName, stock_quantity, ProductID,Price, CategoryID, CategoryName);
-END;
+   - trigger_placeorder (on Orders) reduced stock a second time after
+     PlaceOrder already had, used a column called Stock, and called
+     ProcessOrders, which returns rows; MySQL doesn't let a trigger return
+     rows. PlaceOrder now reduces stock and prints the confirmation itself.
+   - trigger_AddProduct (on Products) called AddProduct, which writes to
+     products, the same table the trigger fires on. MySQL forbids that. It
+     also read columns products doesn't have and had a typo
+     (SET Price - NEW.Price). Call AddProduct directly instead.
 
-/* Trigger AfterInsertRecommendation */
+   The DROP lines below also remove the old triggers if an earlier version
+   of this file was ever loaded. */
+
+USE ecommerce;
+
+DROP TRIGGER IF EXISTS trigger_placeorder;
+DROP TRIGGER IF EXISTS trigger_AddProduct;
+DROP TRIGGER IF EXISTS AfterInsertRecommendation;
 
 DELIMITER //
 
-CREATE TRIGGER AfterInsertRecommendation AFTER INSERT
-ON interaction FOR EACH ROW BEGIN
--- Call the stored procedure to calculate and update RecommendationScore
+CREATE TRIGGER AfterInsertRecommendation
+AFTER INSERT ON interaction
+FOR EACH ROW
+BEGIN
+    CALL CalculateRecommendationScore(NEW.User_ID, NEW.Product_ID);
+END //
 
-CALL CalculateRecommendationScore(NEW.User_ID, NEW.Product_ID);
-END // DELIMITER ;
-
-
+DELIMITER ;

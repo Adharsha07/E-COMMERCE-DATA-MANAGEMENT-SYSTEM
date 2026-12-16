@@ -1,3 +1,9 @@
+/* NOTE: design sketch, not runnable. CreateOrder() is pseudo-code (MySQL has
+   no INPUT() or CONVERT_INT(), and a stored function can't prompt a user),
+   and the copies of the triggers and procedures below are the first versions,
+   which don't run either. The working objects are in "Stored procedures.sql",
+   P1.sql and Triggers.sql; see the README for the order to run them in. */
+
 /* Function, Triggers and Stored Procedures */
 
 /* Functions for placing the order*/

@@ -100,10 +100,10 @@ ORDER BY
  /* Identifying the hour at which maximum interactions were done */
  
     SELECT
-    EXTRACT(HOUR FROM I_DATE) AS interaction_hour,
+    EXTRACT(HOUR FROM i_date) AS interaction_hour,
     COUNT(*) AS total_interactions
 FROM
-    Interaction
+    interaction
 GROUP BY
     interaction_hour
 ORDER BY
